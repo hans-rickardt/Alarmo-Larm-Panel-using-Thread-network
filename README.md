@@ -1,6 +1,9 @@
 I have large Homeassistant configuration.
+
 Have installed IKEA Smart Home products that support Thread/Matter protocoll.
+
 The Door/Window sensor, Water Leakage sensor , Motion sensor and smart powerplugs have hight quality and low price.
+
 Therefor I connected to homassistent Nabu Casa ZBT-2 configured for Thread and configured all devices via Matter ( magic ). 
 
 On to of this i installed Alarmo in Homeassistent.
@@ -55,3 +58,6 @@ https://www.electrokit.com/knappsats-12-knappar-3x4-matris-metall
 NFC RFID V3  PN532 via I2C
 
 LED Strip: with 4 WS2812 
+
+![App Screenshot](image/IMG_6602.jpeg)
+![App Screenshot](image/IMG_6706.jpeg)
