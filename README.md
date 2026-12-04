@@ -1,6 +1,17 @@
-Based on the content of the `larmpanel.yaml` file, this is an **ESPHome configuration** for a custom device called "Larmpanel" built using an **ESP32-H2** microcontroller.
+I have large Homeassistant configuration.
+Have installed IKEA Smart Home products that support Thread/Matter protocoll.
+The Door/Window sensor, Water Leakage sensor , Motion sensor and smart powerplugs have hight quality and low price.
+Therefor I connected to homassistent Nabu Casa ZBT-2 configured for Thread and configured all devices via Matter ( magic ). 
 
-The primary functions of this device appear to be:
+On to of this i installed Alarmo in Homeassistent.
+I was able to find any standalone AlarmPanel the support Thread, therfore I decided to build one my self.
+
+With cut & paste from https://esphome.io I ended up with this files/larmpanel.yaml
+
+
+The `larmpanel.yaml` file, this is an **ESPHome configuration** for a custom device called "Larmpanel" built using an **ESP32-H2** microcontroller.
+
+The primary functions of this device is to be:
 
 ### 1. NFC/RFID Tag Reading & Management
 The file defines a significant amount of logic for interacting with NFC/RFID tags using a **PN532** board via I2C:
@@ -32,3 +43,15 @@ The device uses several components to provide user feedback:
 
 ### Summary of Operation
 Essentially, this device acts as a **smart NFC tag reader and writer**. A user can tap different tags on it to trigger music playback, trigger Home Assistant automations, or write new tag data to physical NFC cards, with the device providing immediate audio and visual feedback for each interaction.
+
+
+Components:
+ESP32-H2-Zero-M
+https://www.electrokit.com/utvecklingskort-esp32-h2-mini-4mb-ble/zigbee/thread-with-headers
+
+AB104F-Arrow 
+https://www.electrokit.com/knappsats-12-knappar-3x4-matris-metall
+
+NFC RFID V3  PN532 via I2C
+
+LED Strip: with 4 WS2812 
