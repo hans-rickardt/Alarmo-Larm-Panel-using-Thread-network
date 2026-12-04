@@ -1,6 +1,6 @@
-I have large Homeassistant configuration.
+# I have large Homeassistant configuration.
 
-Have installed IKEA Smart Home products that support Thread/Matter protocoll.
+Have installed IKEA Smart Home products that supports Thread/Matter protocoll.
 
 The Door/Window sensor, Water Leakage sensor , Motion sensor and smart powerplugs have hight quality and low price.
 
@@ -61,3 +61,5 @@ LED Strip: with 4 WS2812
 
 ![App Screenshot](image/IMG_6602.jpeg)
 ![App Screenshot](image/IMG_6706.jpeg)
+
+FreeCad and .stl files are avalible in cad/  
