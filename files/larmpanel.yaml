@@ -1,0 +1,577 @@
+# Board: Generic ESP32-H2 Board (Generic)
+# Definition: definitions/boards/generic-esp32h2/manifest.yaml
+substitutions:
+  friendly_name: Larmpanel
+  
+esphome:
+  name: larmpanel
+  friendly_name: Larmpanel
+
+  # If buzzer is enabled, notify on api connection success
+  on_boot:
+     priority: -10
+     then:
+     - wait_until:
+        api.connected:
+     - logger.log: API is connected!
+     - rtttl.play: "success:d=16,o=5,b=100:c,g,b"
+     - light.turn_on:
+        id: statusLED
+        brightness: 100%
+        red: 0%
+        green: 0%
+        blue: 100%
+        flash_length: 500ms
+     - switch.turn_on: buzzer_enabled
+     - switch.turn_on: led_enabled
+     - light.turn_on: 
+         id: p1
+         brightness: 50%
+         red: 50%
+         green: 0%
+         blue: 0%
+     - light.turn_on:
+         id: p2
+         brightness: 50%
+         red: 40%
+         green: 40%
+         blue: 0%
+     - light.turn_on:
+         id: p3
+         brightness: 50%
+         red: 0%
+         green: 40%
+         blue: 0%
+     - light.turn_on:
+         id: p4
+         brightness: 50%
+         red: 10%
+         green: 40%
+         blue: 10%
+     - delay: 10000ms
+     - light.turn_off: p1
+     - light.turn_off: p2
+     - light.turn_off: p3
+     - light.turn_off: p4
+       
+     
+
+
+esp32:
+  variant: esp32h2
+  framework:
+    type: esp-idf
+
+logger:
+
+
+# This board has no native Wi-Fi. ESPHome's ``api:`` and
+# ``ota:`` components both require a ``network``
+# component — configure ``openthread:`` / ``ethernet:`` /
+# ``esp32_hosted:`` to suit your setup, then add ``api:``
+# and ``ota:`` blocks once the network is ready.
+
+network:
+  enable_ipv6: true
+  
+
+openthread: 
+  tlv: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  force_dataset: true
+
+  
+api:
+  encryption:
+    key: !secret esp32_h2_test__encryption_key
+  actions:
+  - action: rfidreader_tag_ok
+    then:
+    - rtttl.play: "beep:d=16,o=5,b=100:b"
+
+  - action: rfidreader_tag_ko
+    then:
+    - rtttl.play: "beep:d=8,o=5,b=100:b"
+
+  - action: play_rtttl
+    variables:
+      song_str: string
+    then:
+    - rtttl.play: !lambda 'return song_str;'
+
+  - action: write_tag_id
+    variables:
+      tag_id: string
+    then:
+    - light.turn_on:
+        id: p3
+        brightness: 100%
+        red: 100%
+        green: 0%
+        blue: 0%
+    - lambda: |-
+        auto message = new nfc::NdefMessage();
+        std::string uri = "https://www.home-assistant.io/tag/";
+        uri += tag_id;
+        message->add_uri_record(uri);
+        id(pn532_board).write_mode(message);
+    - rtttl.play: "write:d=16,o=5,b=100:b"
+    - wait_until:
+        not:
+          pn532.is_writing:
+    - light.turn_off:
+        id: p3
+    - rtttl.play: "write:d=16,o=5,b=100:b,b"
+
+  - action: write_music_tag
+    variables:
+      music_url: string
+      music_info: string
+    then:
+    - light.turn_on:
+        id: p3
+        brightness: 100%
+        red: 100%
+        green: 0%
+        blue: 0%
+    - lambda: |-
+        auto message = new nfc::NdefMessage();
+        std::string uri = "";
+        std::string text = "";
+        uri += music_url;
+        text += music_info;
+        if ( music_url != "" ) {
+          message->add_uri_record(uri);
+        }
+        if ( music_info != "" ) {
+          message->add_text_record(text);
+        }
+        id(pn532_board).write_mode(message);
+    - rtttl.play: "write:d=16,o=5,b=100:b"
+    - wait_until:
+        not:
+          pn532.is_writing:
+    - light.turn_off:
+        id: p3
+    - rtttl.play: "write:d=16,o=5,b=100:b,b"
+
+
+ota:
+  - platform: esphome
+
+
+
+
+
+i2c:
+  - id: i2c_1
+    scan: true
+    scl: 4 
+    sda: 5 
+
+
+
+
+
+# Define switches to control LED and buzzer from HA
+switch:
+- platform: template
+  name: $friendly_name Buzzer Enabled
+  id: buzzer_enabled
+  icon: mdi:volume-high
+  optimistic: true
+  restore_mode: RESTORE_DEFAULT_ON
+  entity_category: config
+- platform: template
+  name: $friendly_name LED enabled
+  id: led_enabled
+  icon: mdi:alarm-light-outline
+  optimistic: true
+  restore_mode: RESTORE_DEFAULT_ON
+  entity_category: config
+- platform: template
+  name: "Blink Switch"
+  id: blink_switch
+  optimistic: true
+  turn_on_action:
+    - script.execute: blink_led
+  turn_off_action:
+    - script.stop: blink_led
+    - light.turn_off: p1  
+- platform: template
+  name: pin_switch
+  id: pin_switch
+  optimistic: true
+  
+  
+button:
+  - platform: template
+    name: Write Tag Random
+    id: write_tag_random
+    # Optional variables:
+    icon: "mdi:pencil-box"
+    on_press:
+      then:
+      - light.turn_on:
+          id: p3
+          brightness: 100%
+          red: 100%
+          green: 0%
+          blue: 100%
+      - lambda: |-
+          static const char alphanum[] = "0123456789abcdef";
+          std::string uri = "https://www.home-assistant.io/tag/";
+          for (int i = 0; i < 8; i++)
+            uri += alphanum[random_uint32() % (sizeof(alphanum) - 1)];
+          uri += "-";
+          for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 4; i++)
+              uri += alphanum[random_uint32() % (sizeof(alphanum) - 1)];
+            uri += "-";
+          }
+          for (int i = 0; i < 12; i++)
+            uri += alphanum[random_uint32() % (sizeof(alphanum) - 1)];
+          auto message = new nfc::NdefMessage();
+          message->add_uri_record(uri);
+          ESP_LOGD("tagreader", "Writing payload: %s", uri.c_str());
+          id(pn532_board).write_mode(message);
+      - rtttl.play: "write:d=16,o=5,b=100:b"
+      - wait_until:
+          not:
+            pn532.is_writing:
+      - light.turn_off:
+          id: p3
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
+  - platform: template
+    name: Clean Tag
+    id: clean_tag
+    icon: "mdi:nfc-variant-off"
+    on_press:
+      then:
+      - light.turn_on:
+          id: p3
+          brightness: 100%
+          red: 100%
+          green: 64.7%
+          blue: 0%
+      - lambda: 'id(pn532_board).clean_mode();'
+      - rtttl.play: "write:d=16,o=5,b=100:b"
+      - wait_until:
+          not:
+            pn532.is_writing:
+      - light.turn_off:
+          id: p3
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
+  - platform: template
+    name: Cancel writing
+    id: cancel_writing
+    icon: "mdi:pencil-off"
+    on_press:
+      then:
+      - lambda: 'id(pn532_board).read_mode();'
+      - light.turn_off:
+          id: p3
+      - rtttl.play: "write:d=16,o=5,b=100:b,b"
+
+  - platform: restart
+    name: "${friendly_name} Restart"
+    entity_category: config
+
+
+
+
+
+globals:
+  - id: source
+    type: std::string
+  - id: url
+    type: std::string
+  - id: info
+    type: std::string
+
+pn532_i2c:
+  id: pn532_board
+  on_tag:
+    then:
+    - if:
+        condition:
+          switch.is_on: led_enabled
+        then:
+        - light.turn_on:
+            id: p3
+            brightness: 100%
+            red: 0%
+            green: 100%
+            blue: 0%
+            flash_length: 500ms
+
+    - delay: 0.15s #to fix slow component
+
+    - lambda: |-
+        id(source)="";
+        id(url)="";
+        id(info)="";
+        if (tag.has_ndef_message()) {
+          auto message = tag.get_ndef_message();
+          const auto &records = message->get_records();
+          for (auto &record : records) {
+            std::string payload = record->get_payload();
+            std::string type = record->get_type();
+            size_t hass = payload.find("https://www.home-assistant.io/tag/");
+            size_t applemusic = payload.find("https://music.apple.com");
+            size_t spotify = payload.find("https://open.spotify.com");
+            size_t sonos = payload.find("sonos-2://");
+
+            size_t mass_deezer = payload.find("deezer://");
+            size_t mass_filesystem_local = payload.find("filesystem_local://");
+            size_t mass_filesystem_smb = payload.find("filesystem_smb://");
+            size_t mass_plex = payload.find("plex://");
+            size_t mass_qobuz = payload.find("qobuz://");
+            size_t mass_radiobrowser = payload.find("radiobrowser://");
+            size_t mass_soundcloud = payload.find("soundcloud://");
+            size_t mass_spotify = payload.find("spotify://");
+            size_t mass_tidal = payload.find("tidal://");
+            size_t mass_tunein = payload.find("tunein://");
+            size_t mass_ytmusic = payload.find("ytmusic://");
+
+            if (type == "U" and hass != std::string::npos ) {
+              ESP_LOGD("tagreader", "Found Home Assistant tag NDEF");
+              id(source)="hass";
+              id(url)=payload;
+              id(info)=payload.substr(hass + 34);
+            }
+            else if (type == "U" and applemusic != std::string::npos ) {
+              ESP_LOGD("tagreader", "Found Apple Music tag NDEF");
+              id(source)="amusic";
+              id(url)=payload;
+            }
+            else if (type == "U" and spotify != std::string::npos ) {
+              ESP_LOGD("tagreader", "Found Spotify tag NDEF");
+              id(source)="spotify";
+              id(url)=payload;
+            }
+            else if (type == "U" and sonos != std::string::npos ) {
+              ESP_LOGD("tagreader", "Found Sonos app tag NDEF");
+              id(source)="sonos";
+              id(url)=payload;
+            }
+            else if (type == "U" && (mass_deezer != std::string::npos ||
+                    mass_filesystem_local != std::string::npos ||
+                    mass_filesystem_smb != std::string::npos ||
+                    mass_plex != std::string::npos ||
+                    mass_qobuz != std::string::npos ||
+                    mass_radiobrowser != std::string::npos ||
+                    mass_soundcloud != std::string::npos ||
+                    mass_spotify != std::string::npos ||
+                    mass_tidal != std::string::npos ||
+                    mass_tunein != std::string::npos ||
+                    mass_ytmusic != std::string::npos)) {
+              ESP_LOGD("tagreader", "Found Music Assistant tag NDEF");
+              id(source) = "mass";
+              id(url) = payload;
+            }
+            else if (type == "T" ) {
+              ESP_LOGD("tagreader", "Found music info tag NDEF");
+              id(info)=payload;
+            }
+            else if ( id(source)=="" ) {
+              id(source)="uid";
+            }
+          }
+        }
+        else {
+          id(source)="uid";
+        }
+
+    - if:
+        condition:
+          lambda: 'return ( id(source)=="uid" );'
+        then:
+          - homeassistant.tag_scanned: !lambda |-
+              ESP_LOGD("tagreader", "No HA NDEF, using UID");
+              return x;
+        else:
+        - if:
+            condition:
+              lambda: 'return ( id(source)=="hass" );'
+            then:
+            - homeassistant.tag_scanned: !lambda 'return id(info);'
+            else:
+            - homeassistant.event:
+                event: esphome.music_tag
+                data:
+                  reader: !lambda |-
+                    return App.get_name().c_str();
+                  source: !lambda |-
+                    return id(source);
+                  url: !lambda |-
+                    return id(url);
+                  info: !lambda |-
+                    return id(info);
+
+    - if:
+        condition:
+          switch.is_on: buzzer_enabled
+        then:
+        - rtttl.play: "success:d=16,o=5,b=100:c,g,b"
+  on_tag_removed:
+    then:
+    - homeassistant.event:
+        event: esphome.tag_removed
+# Define the buzzer output
+output:
+ - platform:  ledc
+   pin:
+     number: GPIO00
+     mode:
+       output: true
+   id: buzzer
+ - platform: gpio
+   id: output_gpio_1
+   pin: GPIO7
+
+
+binary_sensor:
+  - platform: status
+    name: "${friendly_name} Status"
+    entity_category: diagnostic
+  - platform: matrix_keypad
+    keypad_id: mykeypad
+    id: key_star
+    name: "Key2 *"
+    key: "*"
+  - platform: matrix_keypad
+    keypad_id: mykeypad
+    id: key_hash
+    name: "Key3 #"
+    key: "#"    
+
+    
+
+text_sensor:
+  - platform: version
+    hide_timestamp: true
+    name: "${friendly_name} ESPHome Version"
+    entity_category: diagnostic
+  - platform: key_collector
+    name: "Entered PIN Code"
+    source_id: pincode_reader
+
+# Define buzzer as output for RTTTL
+rtttl:
+  output: buzzer
+
+# Configure LED
+light:
+ - platform: esp32_rmt_led_strip
+   chipset: WS2812
+   pin: GPIO11
+   num_leds: 4
+   flash_transition_length: 500ms
+   channel_colors:  GRB
+   id: activity_led
+   name: "${friendly_name} LED"
+   restore_mode: ALWAYS_OFF
+   rmt_symbols: 48
+   effects:
+     - addressable_fireworks:
+         update_interval: 2s
+         use_random_color: true
+           
+           
+           
+ - platform: partition
+   name: "Part1"
+   id: p1
+   segments:
+     - id: activity_led
+       from: 0
+       to: 0       
+ - platform: partition
+   name: "Part2"
+   id: p2
+   segments:
+      - id: activity_led
+        from: 1
+        to: 1
+ - platform: partition
+   name: "Part3"
+   id: p3
+   segments:
+      - id: activity_led
+        from: 2
+        to: 2
+ - platform: partition
+   name: "Part4"
+   id: p4
+   segments:
+      - id: activity_led
+        from: 3
+        to: 3
+ - platform: binary
+   name: Alarm Led
+   id: light_binary_1
+   output: output_gpio_1
+ - platform: esp32_rmt_led_strip
+   chipset: WS2812
+   pin: GPIO8
+   num_leds: 1
+   id: statusLED
+   name: statusLED
+   channel_colors: BGR
+   rmt_symbols: 48
+   
+    
+script:
+  - id: blink_led
+    mode: single
+    then:
+      - while:
+          condition:
+            lambda: return true;
+          then:
+            - light.turn_on:
+                id: p1
+                brightness: 100%
+                red: 100%
+                green: 10%
+            - delay: 1000ms
+            - light.turn_off: p1
+            - delay: 1000ms
+            - rtttl.play: success:d=16,o=5,b=100:c,g,b
+
+
+
+matrix_keypad:
+  id: mykeypad
+  rows:
+    - pin: GPIO24 #0
+    - pin: GPIO23 # 1
+    - pin: GPIO25 #2
+    - pin: GPIO22 #3
+  columns:
+    - pin: GPIO14 #13
+    - pin: GPIO13 #14
+    - pin: GPIO12 #4
+
+  keys: "123456789*0#"
+  has_diodes: false
+
+# Example configuration entry
+key_collector:
+  - id: pincode_reader
+    source_id: mykeypad
+    min_length: 4
+    max_length: 4
+    timeout: 5s
+#    end_keys: "#"
+    allowed_keys: "0123456789"
+    on_result:
+      then: 
+        switch.turn_on:
+          id: pin_switch
+    on_timeout:
+        then:
+         switch.turn_off:
+          id: pin_switch
+          
+
