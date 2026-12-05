@@ -1,0 +1,46 @@
+alias: AlarmO på borta
+description: ''
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.larmpanel_key2
+    from:
+      - 'off'
+    to:
+      - 'on'
+conditions: []
+actions:
+  - action: alarm_control_panel.alarm_arm_away
+    metadata: {}
+    target:
+      entity_id: alarm_control_panel.master
+    data: {}
+  - action: light.turn_on
+    metadata: {}
+    target:
+      entity_id:
+        - light.kajplats_e27_cws_globe_1055lm_2
+        - light.vardagsrum_presence_hallen_larm_led
+    data:
+      rgb_color:
+        - 213
+        - 132
+        - 0
+      brightness_pct: 6
+  - action: light.turn_off
+    metadata: {}
+    target:
+      entity_id:
+        - light.dimmer3
+        - light.dimmer1
+        - light.dimmer2
+        - light.sov_dimm
+        - light.uterum_dimm
+    data: {}
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id: switch.lampa_kok
+    data: {}
+mode: single
+

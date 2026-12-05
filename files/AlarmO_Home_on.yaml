@@ -1,0 +1,45 @@
+alias: ALarmO på Hemma
+description: ''
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.larmpanel_key3
+    from:
+      - 'off'
+    to:
+      - 'on'
+conditions:
+  - condition: alarm_control_panel.is_disarmed
+    target:
+      entity_id: alarm_control_panel.master
+    options:
+      for: '00:00:00'
+actions:
+  - action: alarm_control_panel.alarm_arm_home
+    metadata: {}
+    target:
+      entity_id: alarm_control_panel.master
+    data: {}
+  - action: light.turn_on
+    metadata: {}
+    target:
+      entity_id: light.vardagsrum_presence_hallen_larm_led
+    data: {}
+  - action: light.turn_off
+    metadata: {}
+    target:
+      entity_id:
+        - light.dimmer1
+        - light.dimmer3
+        - light.dimmer2
+    data: {}
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id:
+        - switch.lampa_kok
+        - switch.lampa_hall
+        - switch.lampa_jens
+    data: {}
+mode: single
+

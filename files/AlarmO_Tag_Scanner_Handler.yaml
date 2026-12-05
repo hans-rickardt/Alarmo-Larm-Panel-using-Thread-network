@@ -1,0 +1,65 @@
+alias: AlarmO Tag Scanner Handler
+description: Disarms Alarmo if the tag is registered, otherwise sends a notification.
+triggers:
+  - trigger: event
+    event_type: tag_scanned
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: |-
+              {{ trigger.event.data.tag_id in [
+                'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx',
+                 'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx',
+                 'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx',
+                 'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx',
+                 'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx',
+                 'xxxxxxxx-yyyy-yyyy-yyyy-xxxxxxxxxxxx'
+              ] }}
+        sequence:
+          - action: alarm_control_panel.alarm_disarm
+            target:
+              entity_id: alarm_control_panel.master
+            data:
+              code: '4711'
+          - action: notify.persistent_notification
+            data:
+              title: ⚠️ Authorized Tag Scanned
+              message: >-
+                An registered NFC/RFID tag was scanned at {{
+                now().strftime('%H:%M:%S') }}.  Tag ID: {{
+                trigger.event.data.name }}
+          - action: light.turn_off
+            metadata: {}
+            target:
+              entity_id:
+                - light.larmpanel_part3
+            data: {}
+      - conditions: []
+        sequence:
+          - action: notify.notify
+            data:
+              title: ⚠️ Unauthorized Tag Scanned
+              message: >-
+                An unregistered NFC/RFID tag was scanned at {{
+                now().strftime('%H:%M:%S') }}.  Tag ID: {{
+                trigger.event.data.tag_id }}
+          - action: notify.persistent_notification
+            data:
+              title: ⚠️ UnAuthorized Tag Scanned
+              message: >-
+                An Unregistered NFC/RFID tag was scanned at {{
+                now().strftime('%H:%M:%S') }}.  Tag ID: {{
+                trigger.event.data.tag_id }}
+          - action: light.turn_on
+            metadata: {}
+            target:
+              entity_id:
+                - light.larmpanel_part3
+            data:
+              rgb_color:
+                - 237
+                - 7
+                - 7
+mode: single
+
