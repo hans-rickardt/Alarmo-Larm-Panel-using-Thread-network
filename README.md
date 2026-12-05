@@ -64,10 +64,10 @@ LED Strip: with 4 WS2812
 
 FreeCad and .stl files are avalible in cad/  
 
-### Homeassistant automations example files. /files
+### Homeassistant automations example [files](files)
 
 From LarmPanel activate Away with '*' Key [file](files/AlarmO_Away.yaml)	
-		
+    
 From LarmPanel activate Home with '#' Key [file](files/AlarmO_Home_on.yaml)
 
 Handeling of TAG's have hardcoded in Key-values [file](files/AlarmO_Tag_Scanner_Handler.yaml)
